@@ -1,0 +1,29 @@
+{
+ "http": 200,
+ "error": [],
+ "got": [
+  "AAVE/USD",
+  "ADA/USD",
+  "ALGO/USD",
+  "AVAX/USD",
+  "BTC/USD",
+  "DOGE/USD",
+  "ENA/USD",
+  "ETH/USD",
+  "HYPE/USD",
+  "LINK/USD",
+  "LTC/USD",
+  "NEAR/USD",
+  "PEPE/USD",
+  "QNT/USD",
+  "SOL/USD",
+  "STRK/USD",
+  "SUI/USD",
+  "TAO/USD",
+  "TRX/USD",
+  "UNI/USD",
+  "XLM/USD",
+  "XRP/USD",
+  "ZEC/USD"
+ ]
+}
