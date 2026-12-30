@@ -1,0 +1,35 @@
+name: kraken-check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Query Kraken ticker for candidate symbols
+        run: |
+          cat > check.mjs <<'EOF'
+          import fs from 'node:fs';
+          const syms = ['ALGO-USD','ENA-USD','NEAR-USD','PEPE-USD','STRK-USD','TAO-USD','ZEC-USD','QNT-USD','UNI-USD','AAVE-USD','SUI-USD','XLM-USD','LTC-USD','DOGE-USD','AVAX-USD','HYPE-USD','TRX-USD','XRP-USD','ADA-USD','LINK-USD','BTC-USD','ETH-USD','SOL-USD'];
+          const pairs = syms.map(s => s.replace('-', '/'));
+          const url = 'https://api.kraken.com/0/public/Ticker?assetVersion=1&pair=' + pairs.join(',');
+          const res = await fetch(url);
+          const d = await res.json();
+          const out = { http: res.status, error: d.error, got: Object.keys(d.result || {}) };
+          fs.writeFileSync('kraken_check.json', JSON.stringify(out, null, 1));
+          console.log(JSON.stringify(out));
+          EOF
+          node check.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add kraken_check.json
+          git commit -m 'kraken check result' || true
+          git push || true
