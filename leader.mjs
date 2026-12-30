@@ -1,6 +1,8 @@
-// leader3.mjs — hold the strongest 7-day momentum spot coin on predicted.gg.
-// Buys are chunked small so they stay under the venue's volume cap
-// (a $24k ZEC buy was cancelled with reason "volume_cap" after a partial fill).
+// leader4.mjs — hold the strongest 7-day momentum spot coin on predicted.gg.
+// The venue caps each opening order at 10% of the instrument's traded volume in
+// the last minute; an order over it fills what is left and cancels the rest with
+// reason "volume_cap". So after a capped buy we wait ~65s for the cap to refill
+// and send the next chunk, up to ATTEMPTS times per run.
 // Orders carry client_order_id mf1.<commit8>.<n>.
 
 const K = process.env.CT_API_KEY;
@@ -11,7 +13,8 @@ if (!/^[0-9a-f]{8}$/.test(C8)) { console.error('bad RACE_COMMIT8'); process.exit
 const API = 'https://api.predicted.gg';
 const S = (process.env.TRADE_SYMBOLS || 'BTC-USD,ETH-USD,SOL-USD,ALGO-USD,ENA-USD,NEAR-USD,PEPE-USD,STRK-USD,TAO-USD,ZEC-USD,QNT-USD,UNI-USD,AAVE-USD,SUI-USD,XLM-USD,ADA-USD,AVAX-USD,DOGE-USD,LINK-USD,LTC-USD,HYPE-USD,XRP-USD').split(',').map((x) => x.trim()).filter(Boolean);
 const FRAC = Number(process.env.TARGET_FRAC || '0.9');
-const CHUNK = Number(process.env.CHUNK_USD || '2000');
+const CHUNK = Number(process.env.CHUNK_USD || '1500');
+const ATTEMPTS = Number(process.env.ATTEMPTS || '12');
 let n = Math.floor(Date.now() / 1000);
 const H = { Authorization: 'Bearer ' + K, 'content-type': 'application/json' };
 
@@ -36,9 +39,9 @@ async function ord(sym, side, size) {
   try {
     const r = await api('/v1/orders', { method: 'POST', body: JSON.stringify(b) });
     const st = r?.order?.status || '';
-    console.log('order', side, sym, size, id, r?.order?.id || '', st, r?.order?.reason || '');
-    return st;
-  } catch (e) { console.error('refused', side, sym, e.message); return 'refused'; }
+    console.log('order', side, sym, size, id, r?.order?.id || '', st, r?.order?.reason || '', 'filled', r?.order?.filled_qty || '');
+    return { st, filled: r?.order?.filled_qty || '0', reason: r?.order?.reason || '' };
+  } catch (e) { console.error('refused', side, sym, e.message); return { st: 'refused', filled: '0', reason: e.message }; }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,11 +61,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const cur = (held.find(([s]) => s === pick.s)?.[1] || 0) * pick.p;
   let need = eq * FRAC - cur;
   let tries = 0;
-  while (need > eq * 0.01 && tries < 12) {
+  while (need > eq * 0.01 && tries < ATTEMPTS) {
     const amt = Math.min(need, CHUNK);
-    const st = await ord(pick.s, 'buy', amt.toFixed(2));
-    if (st === 'cancelled' || st === 'refused') { console.log('stopping buys after', st); break; }
-    need -= amt; tries++;
-    await sleep(1500);
+    const r = await ord(pick.s, 'buy', amt.toFixed(2));
+    const got = Number(r.filled || 0) * pick.p;
+    need -= got;
+    tries++;
+    if (r.st === 'cancelled' && r.reason === 'volume_cap') {
+      console.log('cap hit, waiting 65s; need', need.toFixed(0));
+      await sleep(65000);
+      continue;
+    }
+    if (r.st === 'refused' || r.st === 'rejected') break;
+    await sleep(2000);
   }
+  console.log('done, need', need.toFixed(0));
 })();
