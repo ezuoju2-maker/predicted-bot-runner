@@ -28,7 +28,7 @@ jobs:
         env:
           CT_API_KEY: ${{ secrets.CT_API_KEY }}
           RACE_COMMIT8: 5eef6ef1
-          TRADE_SYMBOLS: BTC-USD,ETH-USD,SOL-USD,ADA-USD,LINK-USD
-          MAX_POSITION_FRAC: '0.10'
+          TRADE_SYMBOLS: BTC-USD,ETH-USD,SOL-USD,ALGO-USD,ENA-USD,NEAR-USD,PEPE-USD,STRK-USD,TAO-USD,ZEC-USD,QNT-USD,UNI-USD,AAVE-USD,SUI-USD,XLM-USD
+          MAX_POSITION_FRAC: '0.05'
           POLL_INTERVAL_SEC: '60'
         run: timeout 21000 node bot.mjs
