@@ -24,11 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Rebalance toward the 7-day momentum leader every 70 seconds
+      - name: Rebalance toward the momentum leader with a levered perp leg
         env:
           CT_API_KEY: ${{ secrets.CT_API_KEY }}
           RACE_COMMIT8: 5eef6ef1
-          TARGET_FRAC: '0.90'
+          TARGET_X: '2.0'
           CHUNK_USD: '1500'
         run: |
           curl -fsSL https://raw.githubusercontent.com/ezuoju2-maker/predicted-bot-runner/main/leader.mjs -o leader.mjs
