@@ -1,4 +1,6 @@
-// leader5.mjs — hold the strongest 7-day momentum coin on predicted.gg, with a
+// leader6.mjs — hold the strongest 7-day momentum coin on predicted.gg. No perp on
+// the leader (e.g. STRK-USD) -> buy the spot leg chunked at up to 0.9x equity.
+// Original header:
 // levered perpetual leg on top of the spot position.
 //
 // Target: total leader exposure = TARGET_X * equity (default 2.0x).
@@ -70,7 +72,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // close anything that is not the leader
   for (const it of held) {
-    const isLeaderSpot = it.symbol === pick.s;
+    const isLeaderSpot = it.symbol === pick.c;
     const isLeaderPerp = usePerp && it.symbol === perpSym;
     if (isLeaderSpot || isLeaderPerp) continue;
     await ord(it.symbol, 'sell', Number(it.qty).toFixed(6));
@@ -83,11 +85,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let need = target - cur;
   console.log('exposure', cur.toFixed(0), 'target', target.toFixed(0), 'need', need.toFixed(0));
 
-  if (need > eq * 0.01 && usePerp) {
+  // When the leader has no perp (e.g. STRK-USD), buy the spot leg instead:
+  // the target is min(TARGET_X, 0.9) * equity and the same chunked buy loop runs.
+  const buySym = usePerp ? perpSym : pick.s;
+  if (need > eq * 0.01) {
     let tries = 0;
     while (need > eq * 0.01 && tries < ATTEMPTS) {
       const amt = Math.min(need, CHUNK);
-      const r = await ord(perpSym, 'buy', amt.toFixed(2));
+      const r = await ord(buySym, 'buy', amt.toFixed(2));
       need -= Number(r.filled || 0) * pick.p;
       tries++;
       if (r.st === 'cancelled' && r.reason === 'volume_cap') { console.log('cap hit, wait 65s; need', need.toFixed(0)); await sleep(65000); continue; }
