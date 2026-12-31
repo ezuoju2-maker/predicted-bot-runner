@@ -24,13 +24,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Rebalance toward the momentum leader (spot or perp leg)
+      - name: Rebalance toward the momentum leader (with hysteresis)
         env:
           CT_API_KEY: ${{ secrets.CT_API_KEY }}
           RACE_COMMIT8: 5eef6ef1
           TARGET_X: '2.0'
           CHUNK_USD: '1500'
+          HYST: '0.03'
         run: |
           curl -fsSL https://raw.githubusercontent.com/ezuoju2-maker/predicted-bot-runner/299961066dfa7c1546a0606ffcd8bc37ac169312/leader.mjs -o leader.mjs
-          grep -q buySym leader.mjs
+          curl -fsSL https://raw.githubusercontent.com/ezuoju2-maker/predicted-bot-runner/main/hyst.mjs -o hyst.mjs
+          node hyst.mjs
+          grep -q "const HYST" leader.mjs
+          grep -q "pick.s;" leader.mjs
           for i in $(seq 1 200); do node leader.mjs || true; sleep 70; done
